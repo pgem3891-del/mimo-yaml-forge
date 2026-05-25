@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YAML Forge - Editor & Validator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+        
+        :root {
+            --primary: #0d9488;
+            --primary-dark: #0f766e;
+            --primary-light: #5eead4;
+            --bg: #f0fdfa;
+            --card: #ffffff;
+            --text: #134e4a;
+            --text-muted: #5f9ea0;
+            --border: #99f6e4;
+            --success: #10b981;
+            --error: #ef4444;
+            --warning: #f59e0b;
+        }
+        
+        body {
+            background: linear-gradient(135deg, var(--bg) 0%, #ccfbf1 100%);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .app-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            height: calc(100vh - 40px);
+            display: flex;
+            flex-direction: column;
+        }
+        
+        header {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 16px 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 20px rgba(13, 148, 136, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid var(--border);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+        
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3);
+        }
+        
+        h1 {
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--text);
+        }
+        
+        .subtitle {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+        
+        .toolbar {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 10px 18px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            box-shadow: 0 4px 12px rgba(13, 148, 136, 0.3);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(13, 148, 136, 0.4);
+        }
+        
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--border);
+            color: var(--text);
+        }
+        
+        .btn-outline:hover {
+            background: var(--bg);
+            border-color: var(--primary);
+        }
+        
+        .main-content {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            min-height: 0;
+        }
+        
+        .panel {
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        
+        .panel-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(135deg, #f0fdfa 0%, #ccfbf1 100%);
+        }
+        
+        .panel-title {
+            font-weight: 600;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .status-badge {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-valid {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .status-invalid {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .panel-body {
+            flex: 1;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        #yaml-editor {
+            width: 100%;
+            height: 100%;
+            border: none;
+            padding: 16px;
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+            resize: none;
+            background: #f8fffe;
+            color: var(--text);
+        }
+        
+        #yaml-editor:focus {
+            outline: none;
+            box-shadow: inset 0 0 0 2px var(--primary-light);
+        }
+        
+        .json-viewer {
+            padding: 16px;
+            overflow: auto;
+            height: 100%;
+            background: #f8fffe;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .json-key {
+            color: var(--primary-dark);
+            font-weight: 600;
+        }
+        
+        .json-string {
+            color: #059669;
+        }
+        
+        .json-number {
+            color: #2563eb;
+        }
+        
+        .json-boolean {
+            color: #7c3aed;
+        }
+        
+        .json-null {
+            color: #6b7280;
+        }
+        
+        .json-bracket {
+            color: var(--text-muted);
+        }
+        
+        .stats-bar {
+            padding: 12px 20px;
+            background: var(--bg);
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 20px;
+            font-size: 13px;
+        }
+        
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .stat-label {
+            color: var(--text-muted);
+        }
+        
+        .stat-value {
+            font-weight: 600;
+            color: var(--text);
+        }
+        
+        .reference-panel {
+            margin-top: 20px;
+            background: var(--card);
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid var(--border);
+        }
+        
+        .reference-title {
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .reference-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 12px;
+        }
+        
+        .ref-item {
+            background: var(--bg);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        
+        .ref-pattern {
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+            color: var(--primary);
+            margin-bottom: 6px;
+            background: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+        
+        .ref-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            background: var(--card);
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            border-left: 4px solid var(--success);
+            animation: slideIn 0.3s ease;
+            z-index: 1000;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                gap: 16px;
+                text-align: center;
+            }
+            
+            .toolbar {
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">📄</div>
+                <div>
+                    <h1>YAML Forge</h1>
+                    <div class="subtitle">YAML Editor & Validator</div>
+                </div>
+            </div>
+            <div class="toolbar">
+                <button class="btn btn-outline" onclick="formatYAML()">
+                    ✨ Format
+                </button>
+                <button class="btn btn-outline" onclick="loadSample()">
+                    📄 Sample
+                </button>
+                <button class="btn btn-outline" onclick="copyToClipboard()">
+                    📋 Copy
+                </button>
+                <button class="btn btn-outline" onclick="convertToJSON()">
+                    🔄 → JSON
+                </button>
+                <button class="btn btn-primary" onclick="validateYAML()">
+                    ✓ Validate
+                </button>
+            </div>
+        </header>
+        
+        <div class="main-content">
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <span>✏️ YAML Editor</span>
+                    </div>
+                    <div id="status" class="status-badge status-valid">Valid</div>
+                </div>
+                <div class="panel-body">
+                    <textarea id="yaml-editor" placeholder="Enter your YAML here..."># Application Configuration
+app:
+  name: MyAwesomeApp
+  version: 1.2.0
+  environment: production
+  
+# Server Configuration
+server:
+  host: 0.0.0.0
+  port: 8080
+  workers: 4
+  timeout: 30
+
+# Database Configuration
+database:
+  type: postgresql
+  host: db.example.com
+  port: 5432
+  name: myapp_db
+  credentials:
+    username: admin
+    password: secret123
+  pool:
+    min: 5
+    max: 20
+
+# Features
+features:
+  - authentication
+  - rate_limiting
+  - caching
+  - logging
+
+# Environment Variables
+env:
+  LOG_LEVEL: info
+  DEBUG: false
+  API_KEY: abc123xyz</textarea>
+                </div>
+                <div class="stats-bar">
+                    <div class="stat-item">
+                        <span class="stat-label">Lines:</span>
+                        <span class="stat-value" id="lines-stat">0</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Indentation:</span>
+                        <span class="stat-value" id="indent-stat">Spaces (2)</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">Keys:</span>
+                        <span class="stat-value" id="keys-stat">0</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="panel">
+                <div class="panel-header">
+                    <div class="panel-title">
+                        <span>📊 JSON Preview</span>
+                    </div>
+                </div>
+                <div class="panel-body">
+                    <div class="json-viewer" id="json-viewer">
+                        <!-- JSON will be rendered here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="reference-panel">
+            <div class="reference-title">
+                <span>📖</span> YAML Quick Reference
+            </div>
+            <div class="reference-grid">
+                <div class="ref-item">
+                    <div class="ref-pattern">key: value</div>
+                    <div class="ref-desc">Simple key-value pair</div>
+                </div>
+                <div class="ref-item">
+                    <div class="ref-pattern">- item</div>
+                    <div class="ref-desc">List item (array element)</div>
+                </div>
+                <div class="ref-item">
+                    <div class="ref-pattern">nested:</div>
+                    <div class="ref-desc">Nested object (indent with 2 spaces)</div>
+                </div>
+                <div class="ref-item">
+                    <div class="ref-pattern"># comment</div>
+                    <div class="ref-desc">Comment line</div>
+                </div>
+                <div class="ref-item">
+                    <div class="ref-pattern">"string with spaces"</div>
+                    <div class="ref-desc">Quoted string</div>
+                </div>
+                <div class="ref-item">
+                    <div class="ref-pattern">|</div>
+                    <div class="ref-desc">Multiline string (literal)</div>
+                </div>
+                <div class="ref-item">
+                    <div class="ref-pattern">></div>
+                    <div class="ref-desc">Multiline string (folded)</div>
+                </div>
+                <div class="ref-item">
+                    <div class="ref-pattern">true/false</div>
+                    <div class="ref-desc">Boolean values</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const yamlEditor = document.getElementById('yaml-editor');
+        const jsonViewer = document.getElementById('json-viewer');
+        const statusBadge = document.getElementById('status');
+        const linesStat = document.getElementById('lines-stat');
+        const keysStat = document.getElementById('keys-stat');
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            validateYAML();
+            yamlEditor.addEventListener('input', debounce(validateYAML, 300));
+        });
+        
+        // Debounce function
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+        
+        // Simple YAML parser (basic implementation)
+        function parseYAML(text) {
+            const lines = text.split('\n');
+            const result = {};
+            const stack = [{ obj: result, indent: -1 }];
+            let currentArray = null;
+            
+            for (let i = 0; i < lines.length; i++) {
+                const line = lines[i];
+                const trimmed = line.trim();
+                
+                // Skip empty lines and comments
+                if (!trimmed || trimmed.startsWith('#')) continue;
+                
+                // Calculate indentation
+                const indent = line.search(/\S/);
+                
+                // Handle list items
+                if (trimmed.startsWith('- ')) {
+                    const value = trimmed.substring(2).trim();
+                    const parent = stack[stack.length - 1];
+                    
+                    if (parent.array) {
+                        parent.array.push(parseValue(value));
+                    } else {
+                        // Check if we need to create an array
+                        const lastKey = parent.lastKey;
+                        if (lastKey && !Array.isArray(parent.obj[lastKey])) {
+                            parent.obj[lastKey] = [];
+                        }
+                        if (lastKey) {
+                            parent.obj[lastKey].push(parseValue(value));
+                            parent.array = parent.obj[lastKey];
+                        }
+                    }
+                    continue;
+                }
+                
+                // Pop stack based on indentation
+                while (stack.length > 1 && stack[stack.length - 1].indent >= indent) {
+                    stack.pop();
+                    currentArray = null;
+                }
+                
+                // Parse key-value
+                const colonIndex = trimmed.indexOf(':');
+                if (colonIndex > -1) {
+                    const key = trimmed.substring(0, colonIndex).trim();
+                    const value = trimmed.substring(colonIndex + 1).trim();
+                    
+                    const parent = stack[stack.length - 1].obj;
+                    
+                    if (value) {
+                        // Simple value
+                        parent[key] = parseValue(value);
+                        stack[stack.length - 1].lastKey = key;
+                    } else {
+                        // Nested object or array
+                        parent[key] = {};
+                        stack.push({ obj: parent[key], indent: indent, lastKey: null });
+                        stack[stack.length - 2].lastKey = key;
+                    }
+                }
+            }
+            
+            return result;
+        }
+        
+        // Parse value to appropriate type
+        function parseValue(value) {
+            // Remove quotes if present
+            if ((value.startsWith('"') && value.endsWith('"')) ||
+                (value.startsWith("'") && value.endsWith("'"))) {
+                return value.slice(1, -1);
+            }
+            
+            // Boolean
+            if (value === 'true') return true;
+            if (value === 'false') return false;
+            
+            // Null
+            if (value === 'null' || value === '~') return null;
+            
+            // Number
+            if (!isNaN(value) && value !== '') {
+                return Number(value);
+            }
+            
+            // Inline array (simple)
+            if (value.startsWith('[') && value.endsWith(']')) {
+                try {
+                    return JSON.parse(value);
+                } catch (e) {
+                    return value;
+                }
+            }
+            
+            return value;
+        }
+        
+        // Validate YAML
+        function validateYAML() {
+            const text = yamlEditor.value;
+            const lines = text.split('\n');
+            
+            // Update line count
+            linesStat.textContent = lines.length;
+            
+            try {
+                const parsed = parseYAML(text);
+                setStatus('Valid', 'valid');
+                
+                // Count keys
+                const keyCount = countKeys(parsed);
+                keysStat.textContent = keyCount;
+                
+                // Render JSON preview
+                renderJSON(parsed);
+                
+            } catch (error) {
+                setStatus('Invalid', 'invalid');
+                jsonViewer.innerHTML = `<p style="color: var(--error);">❌ Parse Error: ${error.message}</p>`;
+            }
+        }
+        
+        // Count keys recursively
+        function countKeys(obj) {
+            if (typeof obj !== 'object' || obj === null) return 0;
+            let count = 0;
+            if (Array.isArray(obj)) {
+                obj.forEach(item => count += countKeys(item));
+            } else {
+                count += Object.keys(obj).length;
+                Object.values(obj).forEach(value => count += countKeys(value));
+            }
+            return count;
+        }
+        
+        // Render JSON with syntax highlighting
+        function renderJSON(obj, indent = 0) {
+            const indentStr = '  '.repeat(indent);
+            let html = '';
+            
+            if (Array.isArray(obj)) {
+                html += '<span class="json-bracket">[</span>\n';
+                obj.forEach((item, index) => {
+                    html += indentStr + '  ';
+                    html += renderJSON(item, indent + 1);
+                    if (index < obj.length - 1) html += ',';
+                    html += '\n';
+                });
+                html += indentStr + '<span class="json-bracket">]</span>';
+            } else if (typeof obj === 'object' && obj !== null) {
+                html += '<span class="json-bracket">{</span>\n';
+                const keys = Object.keys(obj);
+                keys.forEach((key, index) => {
+                    html += indentStr + '  ';
+                    html += `<span class="json-key">"${key}"</span>: `;
+                    html += renderJSON(obj[key], indent + 1);
+                    if (index < keys.length - 1) html += ',';
+                    html += '\n';
+                });
+                html += indentStr + '<span class="json-bracket">}</span>';
+            } else if (typeof obj === 'string') {
+                html += `<span class="json-string">"${escapeHtml(obj)}"</span>`;
+            } else if (typeof obj === 'number') {
+                html += `<span class="json-number">${obj}</span>`;
+            } else if (typeof obj === 'boolean') {
+                html += `<span class="json-boolean">${obj}</span>`;
+            } else if (obj === null) {
+                html += `<span class="json-null">null</span>`;
+            }
+            
+            return html;
+        }
+        
+        // Set status badge
+        function setStatus(message, type) {
+            statusBadge.textContent = message;
+            statusBadge.className = 'status-badge';
+            if (type === 'valid') statusBadge.classList.add('status-valid');
+            else if (type === 'invalid') statusBadge.classList.add('status-invalid');
+        }
+        
+        // Format YAML (basic formatting)
+        function formatYAML() {
+            const text = yamlEditor.value;
+            const lines = text.split('\n');
+            const formatted = lines.map(line => {
+                // Preserve comments
+                if (line.trim().startsWith('#')) return line;
+                
+                // Remove trailing whitespace
+                return line.trimEnd();
+            }).filter((line, index, arr) => {
+                // Remove excessive blank lines
+                if (line.trim() === '' && index > 0 && arr[index - 1].trim() === '') {
+                    return false;
+                }
+                return true;
+            }).join('\n');
+            
+            yamlEditor.value = formatted;
+            validateYAML();
+            showNotification('YAML formatted');
+        }
+        
+        // Load sample YAML
+        function loadSample() {
+            const sample = `# Kubernetes Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deployment
+  labels:
+    app: nginx
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.14.2
+        ports:
+        - containerPort: 80
+        resources:
+          limits:
+            cpu: 500m
+            memory: 128Mi
+          requests:
+            cpu: 250m
+            memory: 64Mi
+        env:
+        - name: ENV_VAR
+          value: production
+        - name: DEBUG
+          value: "false"`;
+            
+            yamlEditor.value = sample;
+            validateYAML();
+            showNotification('Sample YAML loaded');
+        }
+        
+        // Copy to clipboard
+        function copyToClipboard() {
+            navigator.clipboard.writeText(yamlEditor.value).then(() => {
+                showNotification('Copied to clipboard');
+            });
+        }
+        
+        // Convert to JSON and download
+        function convertToJSON() {
+            try {
+                const parsed = parseYAML(yamlEditor.value);
+                const json = JSON.stringify(parsed, null, 2);
+                
+                // Create download link
+                const blob = new Blob([json], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'converted.json';
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                showNotification('Converted to JSON and downloaded');
+            } catch (error) {
+                showNotification('Error converting: ' + error.message);
+            }
+        }
+        
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Show notification
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.innerHTML = `<strong>✓</strong> ${message}`;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                notification.style.transform = 'translateX(100%)';
+                notification.style.transition = 'all 0.3s';
+                setTimeout(() => notification.remove(), 300);
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
